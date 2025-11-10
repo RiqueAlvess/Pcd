@@ -3,7 +3,11 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import IntegrityError
-from .models import User, PCDProfile, EmpresaProfile, Vaga, Matching
+from django.utils import timezone
+from django.db.models import Q
+from .models import (User, PCDProfile, EmpresaProfile, Vaga, Matching,
+                     Notificacao, Mensagem, RelatorioMetrica)
+from .services import MatchingService, RelatorioService, BuscaAvancadaService
 from datetime import datetime
 
 
@@ -544,4 +548,424 @@ def avaliar_vaga_view(request, vaga_id):
     return render(request, 'avaliar_vaga.html', {
         'vaga': vaga,
         'deficiencia_choices': PCDProfile.DEFICIENCIA_CHOICES
+    })
+
+
+# ==================== NOTIFICAÇÕES ====================
+
+@login_required
+def notificacoes_view(request):
+    """Lista todas as notificações do usuário"""
+    notificacoes = Notificacao.objects.filter(usuario=request.user)
+
+    # Filtro por status (lida/não lida)
+    filtro_status = request.GET.get('status')
+    if filtro_status == 'nao_lidas':
+        notificacoes = notificacoes.filter(lida=False)
+    elif filtro_status == 'lidas':
+        notificacoes = notificacoes.filter(lida=True)
+
+    return render(request, 'notificacoes/lista.html', {
+        'notificacoes': notificacoes,
+        'total_nao_lidas': Notificacao.objects.filter(usuario=request.user, lida=False).count()
+    })
+
+
+@login_required
+def marcar_notificacao_lida(request, notificacao_id):
+    """Marca uma notificação como lida"""
+    notificacao = get_object_or_404(Notificacao, id=notificacao_id, usuario=request.user)
+    notificacao.lida = True
+    notificacao.save()
+
+    if request.GET.get('redirect'):
+        return redirect(request.GET.get('redirect'))
+    return redirect('notificacoes')
+
+
+@login_required
+def marcar_todas_notificacoes_lidas(request):
+    """Marca todas as notificações como lidas"""
+    Notificacao.objects.filter(usuario=request.user, lida=False).update(lida=True)
+    messages.success(request, 'Todas as notificações foram marcadas como lidas.')
+    return redirect('notificacoes')
+
+
+# ==================== MENSAGENS ====================
+
+@login_required
+def mensagens_view(request):
+    """Lista todas as mensagens do usuário"""
+    # Mensagens recebidas
+    mensagens_recebidas = Mensagem.objects.filter(destinatario=request.user).select_related('remetente', 'matching')
+
+    # Mensagens enviadas
+    mensagens_enviadas = Mensagem.objects.filter(remetente=request.user).select_related('destinatario', 'matching')
+
+    # Filtro por tipo
+    tipo = request.GET.get('tipo', 'recebidas')
+    if tipo == 'enviadas':
+        mensagens = mensagens_enviadas
+    else:
+        mensagens = mensagens_recebidas
+
+    return render(request, 'mensagens/lista.html', {
+        'mensagens': mensagens,
+        'tipo': tipo,
+        'total_nao_lidas': Mensagem.objects.filter(destinatario=request.user, lida=False).count()
+    })
+
+
+@login_required
+def mensagem_detalhes(request, mensagem_id):
+    """Visualiza detalhes de uma mensagem"""
+    mensagem = get_object_or_404(
+        Mensagem.objects.select_related('remetente', 'destinatario', 'matching'),
+        Q(remetente=request.user) | Q(destinatario=request.user),
+        id=mensagem_id
+    )
+
+    # Marca como lida se for o destinatário
+    if mensagem.destinatario == request.user and not mensagem.lida:
+        mensagem.lida = True
+        mensagem.lida_em = timezone.now()
+        mensagem.save()
+
+    return render(request, 'mensagens/detalhes.html', {
+        'mensagem': mensagem
+    })
+
+
+@login_required
+def enviar_mensagem(request, destinatario_id=None, matching_id=None):
+    """Envia uma nova mensagem"""
+    destinatario = None
+    matching = None
+
+    if destinatario_id:
+        destinatario = get_object_or_404(User, id=destinatario_id)
+
+    if matching_id:
+        matching = get_object_or_404(Matching, id=matching_id)
+        # Define destinatário baseado no matching
+        if request.user.role == 'PCD':
+            destinatario = matching.vaga.empresa.user
+        elif request.user.role == 'EMPRESA':
+            destinatario = matching.pcd.user
+
+    if request.method == 'POST':
+        assunto = request.POST.get('assunto', '').strip()
+        conteudo = request.POST.get('conteudo', '').strip()
+        destinatario_id = request.POST.get('destinatario_id')
+        matching_id = request.POST.get('matching_id')
+        arquivo = request.FILES.get('arquivo')
+
+        errors = {}
+
+        if not destinatario_id:
+            errors['destinatario'] = 'Destinatário é obrigatório'
+        if not assunto:
+            errors['assunto'] = 'Assunto é obrigatório'
+        if not conteudo:
+            errors['conteudo'] = 'Conteúdo é obrigatório'
+
+        if errors:
+            return render(request, 'mensagens/enviar.html', {
+                'errors': errors,
+                'data': request.POST,
+                'destinatario': destinatario,
+                'matching': matching
+            })
+
+        destinatario = get_object_or_404(User, id=destinatario_id)
+        matching_obj = None
+        if matching_id:
+            matching_obj = get_object_or_404(Matching, id=matching_id)
+
+        mensagem = Mensagem.objects.create(
+            remetente=request.user,
+            destinatario=destinatario,
+            matching=matching_obj,
+            assunto=assunto,
+            conteudo=conteudo,
+            arquivo=arquivo
+        )
+
+        messages.success(request, 'Mensagem enviada com sucesso!')
+        return redirect('mensagens')
+
+    return render(request, 'mensagens/enviar.html', {
+        'destinatario': destinatario,
+        'matching': matching
+    })
+
+
+@login_required
+def responder_mensagem(request, mensagem_id):
+    """Responde uma mensagem"""
+    mensagem_original = get_object_or_404(
+        Mensagem,
+        Q(remetente=request.user) | Q(destinatario=request.user),
+        id=mensagem_id
+    )
+
+    # Destinatário da resposta é o remetente da mensagem original
+    destinatario = mensagem_original.remetente if mensagem_original.destinatario == request.user else mensagem_original.destinatario
+
+    if request.method == 'POST':
+        assunto = f"Re: {mensagem_original.assunto}"
+        conteudo = request.POST.get('conteudo', '').strip()
+        arquivo = request.FILES.get('arquivo')
+
+        if not conteudo:
+            messages.error(request, 'Conteúdo da resposta é obrigatório')
+            return render(request, 'mensagens/responder.html', {
+                'mensagem_original': mensagem_original,
+                'destinatario': destinatario
+            })
+
+        Mensagem.objects.create(
+            remetente=request.user,
+            destinatario=destinatario,
+            matching=mensagem_original.matching,
+            assunto=assunto,
+            conteudo=conteudo,
+            arquivo=arquivo
+        )
+
+        messages.success(request, 'Resposta enviada com sucesso!')
+        return redirect('mensagens')
+
+    return render(request, 'mensagens/responder.html', {
+        'mensagem_original': mensagem_original,
+        'destinatario': destinatario
+    })
+
+
+# ==================== MATCHING AUTOMATIZADO ====================
+
+@login_required
+def processar_matching_vaga(request, vaga_id):
+    """Processa matchings automáticos para uma vaga (Médico/Empresa)"""
+    if request.user.role not in ['MEDICO', 'EMPRESA', 'ROOT']:
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    vaga = get_object_or_404(Vaga, id=vaga_id)
+
+    # Verifica se é empresa dona da vaga ou médico/root
+    if request.user.role == 'EMPRESA' and vaga.empresa.user != request.user:
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    matchings_criados = MatchingService.processar_matchings_para_vaga(vaga)
+
+    messages.success(request, f'{matchings_criados} matchings criados para a vaga "{vaga.nome}"!')
+    return redirect('dashboard')
+
+
+@login_required
+def processar_matching_pcd(request):
+    """Processa matchings automáticos para o PCD logado"""
+    if request.user.role != 'PCD':
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    try:
+        pcd_profile = request.user.pcd_profile
+    except PCDProfile.DoesNotExist:
+        messages.error(request, 'Perfil PCD não encontrado')
+        return redirect('dashboard')
+
+    matchings_criados = MatchingService.processar_matchings_para_pcd(pcd_profile)
+
+    messages.success(request, f'{matchings_criados} novas vagas compatíveis encontradas!')
+    return redirect('dashboard')
+
+
+@login_required
+def processar_todos_matchings(request):
+    """Processa todos os matchings do sistema (ROOT/MEDICO)"""
+    if request.user.role not in ['ROOT', 'MEDICO']:
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    total_matchings = MatchingService.processar_todos_matchings()
+
+    messages.success(request, f'{total_matchings} matchings criados no total!')
+    return redirect('dashboard')
+
+
+# ==================== RELATÓRIOS E MÉTRICAS ====================
+
+@login_required
+def relatorios_view(request):
+    """Visualiza relatórios e métricas (ROOT/MEDICO)"""
+    if request.user.role not in ['ROOT', 'MEDICO']:
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    # Lista relatórios existentes
+    relatorios = RelatorioMetrica.objects.all()[:20]
+
+    return render(request, 'relatorios/lista.html', {
+        'relatorios': relatorios
+    })
+
+
+@login_required
+def gerar_relatorio(request):
+    """Gera novo relatório (ROOT/MEDICO)"""
+    if request.user.role not in ['ROOT', 'MEDICO']:
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        tipo = request.POST.get('tipo', 'MENSAL')
+        data_inicio = request.POST.get('data_inicio')
+        data_fim = request.POST.get('data_fim')
+
+        # Converte datas se fornecidas
+        if data_inicio:
+            data_inicio = datetime.strptime(data_inicio, '%Y-%m-%d').date()
+        if data_fim:
+            data_fim = datetime.strptime(data_fim, '%Y-%m-%d').date()
+
+        relatorio = RelatorioService.gerar_relatorio(tipo, data_inicio, data_fim)
+
+        messages.success(request, 'Relatório gerado com sucesso!')
+        return redirect('relatorio_detalhes', relatorio_id=relatorio.id)
+
+    return render(request, 'relatorios/gerar.html', {
+        'tipos': RelatorioMetrica.TIPO_CHOICES
+    })
+
+
+@login_required
+def relatorio_detalhes(request, relatorio_id):
+    """Visualiza detalhes de um relatório (ROOT/MEDICO)"""
+    if request.user.role not in ['ROOT', 'MEDICO']:
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    relatorio = get_object_or_404(RelatorioMetrica, id=relatorio_id)
+
+    return render(request, 'relatorios/detalhes.html', {
+        'relatorio': relatorio
+    })
+
+
+# ==================== BUSCA AVANÇADA ====================
+
+@login_required
+def busca_avancada_vagas(request):
+    """Busca avançada de vagas"""
+    filtros = {}
+
+    if request.method == 'GET' and request.GET:
+        if request.GET.get('tipo'):
+            filtros['tipo'] = request.GET.get('tipo')
+        if request.GET.get('modalidade'):
+            filtros['modalidade'] = request.GET.get('modalidade')
+        if request.GET.get('localidade'):
+            filtros['localidade'] = request.GET.get('localidade')
+        if request.GET.get('status'):
+            filtros['status'] = request.GET.get('status')
+        if request.GET.get('acesso_transporte'):
+            filtros['acesso_transporte'] = True
+        if request.GET.getlist('deficiencias'):
+            filtros['deficiencias'] = request.GET.getlist('deficiencias')
+
+        vagas = BuscaAvancadaService.buscar_vagas(filtros)
+    else:
+        vagas = Vaga.objects.filter(status='ATIVA')
+
+    return render(request, 'busca/vagas.html', {
+        'vagas': vagas,
+        'tipo_choices': Vaga.TIPO_CHOICES,
+        'modalidade_choices': Vaga.MODALIDADE_CHOICES,
+        'status_choices': Vaga.STATUS_CHOICES,
+        'deficiencia_choices': PCDProfile.DEFICIENCIA_CHOICES,
+        'filtros': filtros
+    })
+
+
+@login_required
+def busca_avancada_pcds(request):
+    """Busca avançada de PCDs (ROOT/MEDICO/EMPRESA)"""
+    if request.user.role not in ['ROOT', 'MEDICO', 'EMPRESA']:
+        messages.error(request, 'Acesso não permitido')
+        return redirect('dashboard')
+
+    filtros = {}
+
+    if request.method == 'GET' and request.GET:
+        if request.GET.get('status_medico'):
+            filtros['status_medico'] = request.GET.get('status_medico')
+        if request.GET.get('cidade'):
+            filtros['cidade'] = request.GET.get('cidade')
+        if request.GET.get('estado'):
+            filtros['estado'] = request.GET.get('estado')
+        if request.GET.get('perfil_completo'):
+            filtros['perfil_completo'] = True
+        if request.GET.getlist('deficiencias'):
+            filtros['deficiencias'] = request.GET.getlist('deficiencias')
+
+        pcds = BuscaAvancadaService.buscar_pcds(filtros)
+    else:
+        pcds = PCDProfile.objects.all()
+
+    return render(request, 'busca/pcds.html', {
+        'pcds': pcds,
+        'status_choices': PCDProfile.STATUS_CHOICES,
+        'deficiencia_choices': PCDProfile.DEFICIENCIA_CHOICES,
+        'filtros': filtros
+    })
+
+
+@login_required
+def busca_avancada_matchings(request):
+    """Busca avançada de matchings"""
+    filtros = {}
+
+    if request.method == 'GET' and request.GET:
+        if request.GET.get('score_min'):
+            filtros['score_min'] = int(request.GET.get('score_min'))
+        if request.GET.get('score_max'):
+            filtros['score_max'] = int(request.GET.get('score_max'))
+        if request.GET.get('notificado'):
+            filtros['notificado'] = request.GET.get('notificado') == 'true'
+
+        # Filtros específicos por role
+        if request.user.role == 'PCD':
+            try:
+                filtros['pcd_id'] = request.user.pcd_profile.id
+            except:
+                pass
+        elif request.user.role == 'EMPRESA':
+            # Busca matchings das vagas da empresa
+            vagas_ids = request.user.empresa_profile.vagas.values_list('id', flat=True)
+            matchings = Matching.objects.filter(vaga_id__in=vagas_ids)
+        else:
+            matchings = BuscaAvancadaService.buscar_matchings(filtros)
+    else:
+        # Filtro padrão baseado no role
+        if request.user.role == 'PCD':
+            try:
+                matchings = Matching.objects.filter(pcd=request.user.pcd_profile)
+            except:
+                matchings = Matching.objects.none()
+        elif request.user.role == 'EMPRESA':
+            vagas_ids = request.user.empresa_profile.vagas.values_list('id', flat=True)
+            matchings = Matching.objects.filter(vaga_id__in=vagas_ids)
+        else:
+            matchings = Matching.objects.all()
+
+    # Aplica filtros se não for empresa (que já foi filtrado acima)
+    if request.user.role != 'EMPRESA' and filtros:
+        matchings = BuscaAvancadaService.buscar_matchings(filtros)
+
+    return render(request, 'busca/matchings.html', {
+        'matchings': matchings,
+        'filtros': filtros
     })
