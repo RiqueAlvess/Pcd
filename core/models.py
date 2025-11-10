@@ -168,3 +168,97 @@ class Matching(models.Model):
 
     def __str__(self):
         return f"Match: {self.pcd.user.email} - {self.vaga.nome}"
+
+
+class Notificacao(models.Model):
+    """Sistema de notificações automáticas para usuários"""
+    TIPO_CHOICES = [
+        ('NOVO_MATCHING', 'Novo Matching Disponível'),
+        ('VAGA_APROVADA', 'Vaga Aprovada'),
+        ('STATUS_ALTERADO', 'Status Alterado'),
+        ('NOVA_MENSAGEM', 'Nova Mensagem'),
+        ('SISTEMA', 'Notificação do Sistema'),
+    ]
+
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notificacoes')
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
+    titulo = models.CharField(max_length=200)
+    mensagem = models.TextField()
+    lida = models.BooleanField(default=False)
+    link = models.CharField(max_length=200, blank=True)
+
+    # Referências opcionais
+    matching = models.ForeignKey(Matching, on_delete=models.CASCADE, null=True, blank=True)
+    vaga = models.ForeignKey(Vaga, on_delete=models.CASCADE, null=True, blank=True)
+
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criado_em']
+        verbose_name_plural = 'Notificações'
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} - {self.usuario.email}"
+
+
+class Mensagem(models.Model):
+    """Sistema de mensagens entre empresa e PCD"""
+    remetente = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mensagens_enviadas')
+    destinatario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mensagens_recebidas')
+    matching = models.ForeignKey(Matching, on_delete=models.CASCADE, related_name='mensagens', null=True, blank=True)
+
+    assunto = models.CharField(max_length=200)
+    conteudo = models.TextField()
+    lida = models.BooleanField(default=False)
+    arquivo = models.FileField(upload_to='mensagens/', blank=True, null=True)
+
+    criado_em = models.DateTimeField(auto_now_add=True)
+    lida_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-criado_em']
+
+    def __str__(self):
+        return f"De {self.remetente.email} para {self.destinatario.email} - {self.assunto}"
+
+
+class RelatorioMetrica(models.Model):
+    """Armazena métricas e relatórios do sistema"""
+    TIPO_CHOICES = [
+        ('DIARIO', 'Diário'),
+        ('SEMANAL', 'Semanal'),
+        ('MENSAL', 'Mensal'),
+        ('ANUAL', 'Anual'),
+    ]
+
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES)
+    data_inicio = models.DateField()
+    data_fim = models.DateField()
+
+    # Métricas gerais
+    total_pcds = models.IntegerField(default=0)
+    total_empresas = models.IntegerField(default=0)
+    total_vagas = models.IntegerField(default=0)
+    total_matchings = models.IntegerField(default=0)
+    total_mensagens = models.IntegerField(default=0)
+
+    # Métricas de status
+    pcds_enquadraveis = models.IntegerField(default=0)
+    vagas_ativas = models.IntegerField(default=0)
+    matchings_notificados = models.IntegerField(default=0)
+
+    # Métricas por deficiência
+    metricas_deficiencias = models.JSONField(default=dict)
+
+    # Taxa de conversão
+    taxa_matching = models.FloatField(default=0.0)
+    taxa_resposta_mensagens = models.FloatField(default=0.0)
+
+    gerado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-data_fim']
+        verbose_name_plural = 'Relatórios e Métricas'
+
+    def __str__(self):
+        return f"Relatório {self.get_tipo_display()} - {self.data_inicio} a {self.data_fim}"
