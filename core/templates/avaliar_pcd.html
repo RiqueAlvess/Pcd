@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Avaliar PCD - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+    <h2 class="text-3xl font-bold text-center text-blue-600 mb-6">Avaliação de Perfil PCD</h2>
+
+    <div class="bg-gray-50 p-6 rounded mb-6">
+        <h3 class="text-xl font-bold mb-4">Dados do Candidato</h3>
+        <div class="grid md:grid-cols-2 gap-4">
+            <p><strong>Email:</strong> {{ pcd.user.email }}</p>
+            <p><strong>CPF:</strong> {{ pcd.cpf }}</p>
+            <p><strong>Nome Completo:</strong> {{ pcd.nome_completo|default:"Não informado" }}</p>
+            <p><strong>Data de Nascimento:</strong> {{ pcd.data_nascimento }}</p>
+            <p><strong>Telefone:</strong> {{ pcd.user.telefone }}</p>
+            <p><strong>Cidade:</strong> {{ pcd.endereco_cidade|default:"Não informado" }}/{{ pcd.endereco_estado|default:"--" }}</p>
+        </div>
+
+        <div class="mt-4">
+            <p><strong>Deficiências Declaradas:</strong></p>
+            <ul class="list-disc ml-6 mt-2">
+                {% for def_codigo in pcd.deficiencias %}
+                    {% for value, label in status_choices %}{% endfor %}
+                    <li>{{ def_codigo }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="mt-4">
+            <p><strong>Formação:</strong> {{ pcd.formacao_academica|default:"Não informado" }}</p>
+        </div>
+
+        <div class="mt-4">
+            <p><strong>Experiência:</strong> {{ pcd.experiencia_profissional|default:"Não informado" }}</p>
+        </div>
+
+        <div class="mt-4 flex gap-4">
+            {% if pcd.cv_file %}
+                <a href="{{ pcd.cv_file.url }}" target="_blank" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Ver CV</a>
+            {% endif %}
+            {% if pcd.laudo_file %}
+                <a href="{{ pcd.laudo_file.url }}" target="_blank" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Ver Laudo</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Classificação *</label>
+            <select name="status_medico" class="w-full px-4 py-2 border rounded" required>
+                <option value="">Selecione...</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if pcd.status_medico == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Observações Médicas</label>
+            <textarea name="observacoes_medico" rows="5"
+                      class="w-full px-4 py-2 border rounded"
+                      placeholder="Adicione observações sobre a avaliação">{{ pcd.observacoes_medico }}</textarea>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded font-semibold hover:bg-blue-700 transition">
+            Salvar Avaliação
+        </button>
+    </form>
+
+    <div class="mt-4">
+        <a href="{% url 'dashboard' %}" class="text-blue-600 hover:underline">← Voltar ao Dashboard</a>
+    </div>
+</div>
+{% endblock %}

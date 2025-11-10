@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Avaliar Vaga - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+    <h2 class="text-3xl font-bold text-center text-blue-600 mb-6">Avaliação de Vaga</h2>
+
+    <div class="bg-gray-50 p-6 rounded mb-6">
+        <h3 class="text-xl font-bold mb-4">Detalhes da Vaga</h3>
+        <p><strong>Empresa:</strong> {{ vaga.empresa.razao_social }}</p>
+        <p><strong>Tipo:</strong> {{ vaga.get_tipo_display }}</p>
+        <p><strong>Nome:</strong> {{ vaga.nome }}</p>
+        <p><strong>Localidade:</strong> {{ vaga.localidade }}</p>
+        <p><strong>Modalidade:</strong> {{ vaga.get_modalidade_display }}</p>
+        <p><strong>Acesso a transporte:</strong> {% if vaga.acesso_transporte %}Sim{% else %}Não{% endif %}</p>
+
+        <div class="mt-4">
+            <p><strong>Descrição:</strong></p>
+            <p class="mt-2 text-gray-700">{{ vaga.descricao }}</p>
+        </div>
+
+        {% if vaga.tipo == 'CAPACITACAO' %}
+            <div class="mt-4">
+                <p><strong>Escopo de Aprendizagem:</strong> {{ vaga.escopo_aprendizagem }}</p>
+                <p><strong>Número de Vagas:</strong> {{ vaga.numero_vagas }}</p>
+                <p><strong>Duração:</strong> {{ vaga.duracao_prevista }}</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Deficiências Elegíveis * (Selecione uma ou mais)</label>
+            <div class="border rounded p-4 space-y-2 max-h-64 overflow-y-auto">
+                {% for value, label in deficiencia_choices %}
+                    <label class="flex items-center">
+                        <input type="checkbox" name="elegiveis" value="{{ value }}"
+                               {% if value in vaga.elegiveis %}checked{% endif %}
+                               class="mr-2">
+                        <span class="text-gray-700">{{ label }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Observações Médicas</label>
+            <textarea name="observacoes_medico" rows="5"
+                      class="w-full px-4 py-2 border rounded"
+                      placeholder="Adicione observações sobre as deficiências elegíveis para esta vaga">{{ vaga.observacoes_medico }}</textarea>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded font-semibold hover:bg-blue-700 transition">
+            Aprovar e Ativar Vaga
+        </button>
+    </form>
+
+    <div class="mt-4">
+        <a href="{% url 'dashboard' %}" class="text-blue-600 hover:underline">← Voltar ao Dashboard</a>
+    </div>
+</div>
+{% endblock %}

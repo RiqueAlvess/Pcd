@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Médico - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-4xl font-bold text-blue-600 mb-6">Dashboard Médico</h1>
+
+    <!-- PCDs Pendentes de Avaliação -->
+    <div class="bg-white p-6 rounded-lg shadow-lg mb-6">
+        <h2 class="text-2xl font-bold mb-4">PCDs Pendentes de Avaliação</h2>
+        {% if pcds_pendentes %}
+            <div class="space-y-4">
+                {% for pcd in pcds_pendentes %}
+                    <div class="border p-4 rounded hover:bg-gray-50">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-xl font-bold">{{ pcd.user.email }}</h3>
+                                <p><strong>Nome:</strong> {{ pcd.nome_completo|default:"Não informado" }}</p>
+                                <p><strong>CPF:</strong> {{ pcd.cpf }}</p>
+                                <p><strong>Data Cadastro:</strong> {{ pcd.criado_em|date:"d/m/Y H:i" }}</p>
+                                <p><strong>Perfil Completo:</strong> {% if pcd.perfil_completo %}Sim{% else %}Não{% endif %}</p>
+                            </div>
+                            <div>
+                                {% if pcd.perfil_completo %}
+                                    <a href="{% url 'avaliar_pcd' pcd.id %}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                                        Avaliar
+                                    </a>
+                                {% else %}
+                                    <span class="bg-gray-300 text-gray-600 px-4 py-2 rounded">Aguardando perfil completo</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-gray-600">Nenhum PCD pendente de avaliação.</p>
+        {% endif %}
+    </div>
+
+    <!-- Vagas Pendentes de Avaliação -->
+    <div class="bg-white p-6 rounded-lg shadow-lg">
+        <h2 class="text-2xl font-bold mb-4">Vagas Pendentes de Avaliação</h2>
+        {% if vagas_pendentes %}
+            <div class="space-y-4">
+                {% for vaga in vagas_pendentes %}
+                    <div class="border p-4 rounded hover:bg-gray-50">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-xl font-bold">{{ vaga.nome }}</h3>
+                                <p><strong>Empresa:</strong> {{ vaga.empresa.razao_social }}</p>
+                                <p><strong>Tipo:</strong> {{ vaga.get_tipo_display }}</p>
+                                <p><strong>Modalidade:</strong> {{ vaga.get_modalidade_display }}</p>
+                                <p><strong>Localidade:</strong> {{ vaga.localidade }}</p>
+                                <p class="mt-2 text-gray-700">{{ vaga.descricao|truncatewords:20 }}</p>
+                            </div>
+                            <div>
+                                <a href="{% url 'avaliar_vaga' vaga.id %}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                                    Avaliar Vaga
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-gray-600">Nenhuma vaga pendente de avaliação.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

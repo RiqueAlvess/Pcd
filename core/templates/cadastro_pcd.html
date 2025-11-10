@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Cadastro PCD - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+    <h2 class="text-3xl font-bold text-center text-green-600 mb-6">Cadastro de Usuário PCD</h2>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Email *</label>
+            <input type="email" name="email" value="{{ data.email|default:'' }}"
+                   class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-green-500 {% if errors.email %}border-red-500{% endif %}"
+                   required>
+            {% if errors.email %}<p class="text-red-500 text-sm mt-1">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Telefone *</label>
+            <input type="text" name="telefone" value="{{ data.telefone|default:'' }}"
+                   class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-green-500 {% if errors.telefone %}border-red-500{% endif %}"
+                   placeholder="(00) 00000-0000" required>
+            {% if errors.telefone %}<p class="text-red-500 text-sm mt-1">{{ errors.telefone }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">CPF *</label>
+            <input type="text" name="cpf" value="{{ data.cpf|default:'' }}"
+                   class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-green-500 {% if errors.cpf %}border-red-500{% endif %}"
+                   placeholder="000.000.000-00" required>
+            {% if errors.cpf %}<p class="text-red-500 text-sm mt-1">{{ errors.cpf }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Data de Nascimento *</label>
+            <input type="date" name="data_nascimento" value="{{ data.data_nascimento|default:'' }}"
+                   class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-green-500 {% if errors.data_nascimento %}border-red-500{% endif %}"
+                   required>
+            {% if errors.data_nascimento %}<p class="text-red-500 text-sm mt-1">{{ errors.data_nascimento }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Deficiências * (Selecione uma ou mais)</label>
+            <div class="border rounded p-4 space-y-2 max-h-64 overflow-y-auto {% if errors.deficiencias %}border-red-500{% endif %}">
+                {% for value, label in deficiencia_choices %}
+                    <label class="flex items-center">
+                        <input type="checkbox" name="deficiencias" value="{{ value }}"
+                               {% if value in data.deficiencias %}checked{% endif %}
+                               class="mr-2">
+                        <span class="text-gray-700">{{ label }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% if errors.deficiencias %}<p class="text-red-500 text-sm mt-1">{{ errors.deficiencias }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Senha *</label>
+            <input type="password" name="senha"
+                   class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-green-500 {% if errors.senha %}border-red-500{% endif %}"
+                   required>
+            {% if errors.senha %}<p class="text-red-500 text-sm mt-1">{{ errors.senha }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Confirmar Senha *</label>
+            <input type="password" name="senha_confirmacao"
+                   class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-green-500 {% if errors.senha_confirmacao %}border-red-500{% endif %}"
+                   required>
+            {% if errors.senha_confirmacao %}<p class="text-red-500 text-sm mt-1">{{ errors.senha_confirmacao }}</p>{% endif %}
+        </div>
+
+        {% if errors.geral %}
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                {{ errors.geral }}
+            </div>
+        {% endif %}
+
+        <button type="submit" class="w-full bg-green-600 text-white py-3 rounded font-semibold hover:bg-green-700 transition">
+            Cadastrar
+        </button>
+    </form>
+
+    <div class="mt-6 text-center text-gray-600">
+        <p>Já tem uma conta? <a href="{% url 'login' %}" class="text-blue-600 hover:underline">Faça login</a></p>
+    </div>
+</div>
+{% endblock %}

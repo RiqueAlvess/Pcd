@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard PCD - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-4xl font-bold text-green-600 mb-6">Dashboard PCD</h1>
+
+    <!-- Status do Perfil -->
+    <div class="bg-white p-6 rounded-lg shadow-lg mb-6">
+        <h2 class="text-2xl font-bold mb-4">Status do Seu Perfil</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            <div>
+                <p><strong>Email:</strong> {{ pcd_profile.user.email }}</p>
+                <p><strong>CPF:</strong> {{ pcd_profile.cpf }}</p>
+                <p><strong>Telefone:</strong> {{ pcd_profile.user.telefone }}</p>
+            </div>
+            <div>
+                <p><strong>Status Médico:</strong>
+                    <span class="px-3 py-1 rounded {% if pcd_profile.status_medico == 'ENQUADRAVEL' %}bg-green-100 text-green-800{% elif pcd_profile.status_medico == 'PENDENTE' %}bg-yellow-100 text-yellow-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                        {{ pcd_profile.get_status_medico_display }}
+                    </span>
+                </p>
+                <p><strong>Perfil Completo:</strong> {% if pcd_profile.perfil_completo %}Sim{% else %}Não{% endif %}</p>
+            </div>
+        </div>
+
+        {% if not pcd_profile.perfil_completo %}
+            <div class="mt-4 bg-yellow-50 border border-yellow-200 p-4 rounded">
+                <p class="text-yellow-800 font-semibold">Complete seu perfil para avaliação médica!</p>
+                <a href="{% url 'completar_perfil_pcd' %}" class="inline-block mt-2 bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600">
+                    Completar Perfil
+                </a>
+            </div>
+        {% endif %}
+
+        {% if pcd_profile.observacoes_medico %}
+            <div class="mt-4 bg-blue-50 p-4 rounded">
+                <p class="font-semibold">Observações Médicas:</p>
+                <p class="text-gray-700 mt-2">{{ pcd_profile.observacoes_medico }}</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Vagas Compatíveis -->
+    <div class="bg-white p-6 rounded-lg shadow-lg mb-6">
+        <h2 class="text-2xl font-bold mb-4">Vagas Compatíveis</h2>
+        {% if vagas %}
+            <div class="space-y-4">
+                {% for vaga in vagas %}
+                    <div class="border p-4 rounded hover:bg-gray-50">
+                        <h3 class="text-xl font-bold text-purple-600">{{ vaga.nome }}</h3>
+                        <p class="text-gray-600">{{ vaga.empresa.razao_social }}</p>
+                        <p><strong>Tipo:</strong> {{ vaga.get_tipo_display }} | <strong>Modalidade:</strong> {{ vaga.get_modalidade_display }}</p>
+                        <p><strong>Localidade:</strong> {{ vaga.localidade }}</p>
+                        <p class="mt-2 text-gray-700">{{ vaga.descricao|truncatewords:30 }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-gray-600">Nenhuma vaga compatível encontrada no momento.</p>
+        {% endif %}
+    </div>
+
+    <!-- Matchings -->
+    {% if matchings %}
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-2xl font-bold mb-4">Seus Matchings</h2>
+            <div class="space-y-2">
+                {% for matching in matchings %}
+                    <p class="text-gray-700">{{ matching.vaga.nome }} - Score: {{ matching.score_compatibilidade }}</p>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

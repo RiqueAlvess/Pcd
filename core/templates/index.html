@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="text-center py-12">
+    <h1 class="text-5xl font-bold text-blue-600 mb-6">Bem-vindo ao Sistema Enquadramento PCD</h1>
+    <p class="text-xl text-gray-700 mb-8 max-w-3xl mx-auto">
+        Conectando pessoas com deficiência a oportunidades profissionais e capacitação,
+        com suporte especializado de equipe médica.
+    </p>
+
+    <div class="grid md:grid-cols-3 gap-8 mt-12 max-w-5xl mx-auto">
+        <!-- Card PCD -->
+        <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition">
+            <div class="text-5xl mb-4">👤</div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-3">Você é PCD?</h3>
+            <p class="text-gray-600 mb-4">Cadastre-se e encontre oportunidades compatíveis com seu perfil.</p>
+            <a href="{% url 'cadastro_pcd' %}" class="block bg-green-500 text-white px-6 py-3 rounded hover:bg-green-600 transition">
+                Cadastrar-se
+            </a>
+        </div>
+
+        <!-- Card Empresa -->
+        <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition">
+            <div class="text-5xl mb-4">🏢</div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-3">Empresa</h3>
+            <p class="text-gray-600 mb-4">Cadastre sua empresa e publique vagas inclusivas.</p>
+            <a href="{% url 'cadastro_empresa' %}" class="block bg-purple-500 text-white px-6 py-3 rounded hover:bg-purple-600 transition">
+                Cadastrar Empresa
+            </a>
+        </div>
+
+        <!-- Card Login -->
+        <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition">
+            <div class="text-5xl mb-4">🔐</div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-3">Já tem conta?</h3>
+            <p class="text-gray-600 mb-4">Faça login para acessar seu painel personalizado.</p>
+            <a href="{% url 'login' %}" class="block bg-blue-500 text-white px-6 py-3 rounded hover:bg-blue-600 transition">
+                Fazer Login
+            </a>
+        </div>
+    </div>
+
+    <div class="mt-16 bg-blue-50 p-8 rounded-lg max-w-4xl mx-auto">
+        <h2 class="text-3xl font-bold text-blue-800 mb-4">Como Funciona?</h2>
+        <div class="text-left space-y-4 text-gray-700">
+            <p><strong>1. Cadastro:</strong> PCDs e Empresas realizam cadastro inicial no sistema.</p>
+            <p><strong>2. Avaliação Médica:</strong> Equipe especializada avalia perfis PCD e vagas publicadas.</p>
+            <p><strong>3. Matching:</strong> Sistema conecta candidatos compatíveis com oportunidades elegíveis.</p>
+            <p><strong>4. Conexão:</strong> Empresas visualizam candidatos qualificados e PCDs encontram vagas adequadas.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

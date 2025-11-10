@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Empresa - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-4xl font-bold text-purple-600 mb-6">Dashboard Empresa</h1>
+
+    <!-- Info da Empresa -->
+    <div class="bg-white p-6 rounded-lg shadow-lg mb-6">
+        <h2 class="text-2xl font-bold mb-4">Informações da Empresa</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            <div>
+                <p><strong>Razão Social:</strong> {{ empresa_profile.razao_social }}</p>
+                <p><strong>CNPJ:</strong> {{ empresa_profile.cnpj }}</p>
+            </div>
+            <div>
+                <p><strong>Email:</strong> {{ empresa_profile.user.email }}</p>
+                <p><strong>Telefone:</strong> {{ empresa_profile.user.telefone }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botão Criar Vaga -->
+    <div class="mb-6">
+        <a href="{% url 'criar_vaga' %}" class="bg-purple-600 text-white px-6 py-3 rounded font-semibold hover:bg-purple-700 transition">
+            + Criar Nova Vaga
+        </a>
+    </div>
+
+    <!-- Minhas Vagas -->
+    <div class="bg-white p-6 rounded-lg shadow-lg">
+        <h2 class="text-2xl font-bold mb-4">Minhas Vagas</h2>
+        {% if vagas %}
+            <div class="space-y-4">
+                {% for vaga in vagas %}
+                    <div class="border p-4 rounded">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-xl font-bold">{{ vaga.nome }}</h3>
+                                <p><strong>Tipo:</strong> {{ vaga.get_tipo_display }} | <strong>Modalidade:</strong> {{ vaga.get_modalidade_display }}</p>
+                                <p><strong>Localidade:</strong> {{ vaga.localidade }}</p>
+                                <p><strong>Status:</strong>
+                                    <span class="px-3 py-1 rounded {% if vaga.status == 'ATIVA' %}bg-green-100 text-green-800{% elif vaga.status == 'PENDENTE_AVALIACAO' %}bg-yellow-100 text-yellow-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ vaga.get_status_display }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+
+                        {% if vaga.status == 'ATIVA' and vaga.id in candidatos %}
+                            <div class="mt-4 bg-blue-50 p-4 rounded">
+                                <p class="font-semibold">Candidatos Compatíveis:</p>
+                                {% if candidatos|dict_key:vaga.id %}
+                                    <ul class="mt-2 space-y-1">
+                                        {% for matching in candidatos|dict_key:vaga.id %}
+                                            <li class="text-gray-700">{{ matching.pcd.user.email }} - {{ matching.pcd.nome_completo|default:"Nome não informado" }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p class="text-gray-600 mt-2">Nenhum candidato compatível ainda.</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-gray-600">Você ainda não criou nenhuma vaga.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

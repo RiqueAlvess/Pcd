@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Criar Vaga - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+    <h2 class="text-3xl font-bold text-center text-purple-600 mb-6">Criar Nova Vaga</h2>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Tipo *</label>
+            <select name="tipo" id="tipo" onchange="toggleCamposCapacitacao()"
+                    class="w-full px-4 py-2 border rounded {% if errors.tipo %}border-red-500{% endif %}" required>
+                <option value="">Selecione...</option>
+                {% for value, label in tipo_choices %}
+                    <option value="{{ value }}" {% if data.tipo == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.tipo %}<p class="text-red-500 text-sm mt-1">{{ errors.tipo }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Nome da Vaga/Curso *</label>
+            <input type="text" name="nome" value="{{ data.nome|default:'' }}"
+                   class="w-full px-4 py-2 border rounded {% if errors.nome %}border-red-500{% endif %}" required>
+            {% if errors.nome %}<p class="text-red-500 text-sm mt-1">{{ errors.nome }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Localidade (Cidade/Estado) *</label>
+            <input type="text" name="localidade" value="{{ data.localidade|default:'' }}"
+                   class="w-full px-4 py-2 border rounded {% if errors.localidade %}border-red-500{% endif %}"
+                   placeholder="Ex: São Paulo/SP" required>
+            {% if errors.localidade %}<p class="text-red-500 text-sm mt-1">{{ errors.localidade }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Endereço Completo</label>
+            <textarea name="endereco_completo" rows="2"
+                      class="w-full px-4 py-2 border rounded"
+                      placeholder="Endereço completo (para modalidade presencial/híbrido)">{{ data.endereco_completo|default:'' }}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Modalidade *</label>
+            <select name="modalidade"
+                    class="w-full px-4 py-2 border rounded {% if errors.modalidade %}border-red-500{% endif %}" required>
+                <option value="">Selecione...</option>
+                {% for value, label in modalidade_choices %}
+                    <option value="{{ value }}" {% if data.modalidade == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.modalidade %}<p class="text-red-500 text-sm mt-1">{{ errors.modalidade }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="flex items-center">
+                <input type="checkbox" name="acesso_transporte" {% if data.acesso_transporte %}checked{% endif %} class="mr-2">
+                <span class="text-gray-700 font-semibold">Acesso facilitado a transporte público</span>
+            </label>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Descrição Completa *</label>
+            <textarea name="descricao" rows="5"
+                      class="w-full px-4 py-2 border rounded {% if errors.descricao %}border-red-500{% endif %}"
+                      placeholder="Descrição das funções, responsabilidades ou conteúdo do curso" required>{{ data.descricao|default:'' }}</textarea>
+            {% if errors.descricao %}<p class="text-red-500 text-sm mt-1">{{ errors.descricao }}</p>{% endif %}
+        </div>
+
+        <div id="campos-capacitacao" style="display:none;">
+            <div class="border-t pt-4 space-y-4">
+                <h3 class="text-xl font-bold text-gray-700">Campos Específicos para Capacitação</h3>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Escopo de Aprendizagem</label>
+                    <textarea name="escopo_aprendizagem" rows="3"
+                              class="w-full px-4 py-2 border rounded">{{ data.escopo_aprendizagem|default:'' }}</textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Número de Vagas</label>
+                    <input type="number" name="numero_vagas" value="{{ data.numero_vagas|default:'' }}"
+                           class="w-full px-4 py-2 border rounded" min="1">
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Duração Prevista</label>
+                    <input type="text" name="duracao_prevista" value="{{ data.duracao_prevista|default:'' }}"
+                           class="w-full px-4 py-2 border rounded"
+                           placeholder="Ex: 40 horas, 2 meses, etc.">
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded font-semibold hover:bg-purple-700 transition">
+            Criar Vaga
+        </button>
+    </form>
+</div>
+
+<script>
+    function toggleCamposCapacitacao() {
+        const tipo = document.getElementById('tipo').value;
+        const campos = document.getElementById('campos-capacitacao');
+        campos.style.display = tipo === 'CAPACITACAO' ? 'block' : 'none';
+    }
+    // Executar ao carregar a página caso já tenha um tipo selecionado
+    document.addEventListener('DOMContentLoaded', toggleCamposCapacitacao);
+</script>
+{% endblock %}

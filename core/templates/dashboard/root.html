@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard ROOT - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h1 class="text-4xl font-bold text-red-600 mb-6">Dashboard ROOT - Administração</h1>
+
+    <!-- Estatísticas -->
+    <div class="grid md:grid-cols-4 gap-6 mb-6">
+        <div class="bg-green-100 p-6 rounded-lg shadow">
+            <p class="text-3xl font-bold text-green-800">{{ stats.total_pcds }}</p>
+            <p class="text-gray-700">Total PCDs</p>
+        </div>
+        <div class="bg-purple-100 p-6 rounded-lg shadow">
+            <p class="text-3xl font-bold text-purple-800">{{ stats.total_empresas }}</p>
+            <p class="text-gray-700">Total Empresas</p>
+        </div>
+        <div class="bg-blue-100 p-6 rounded-lg shadow">
+            <p class="text-3xl font-bold text-blue-800">{{ stats.total_vagas }}</p>
+            <p class="text-gray-700">Total Vagas</p>
+        </div>
+        <div class="bg-yellow-100 p-6 rounded-lg shadow">
+            <p class="text-3xl font-bold text-yellow-800">{{ stats.total_medicos }}</p>
+            <p class="text-gray-700">Total Médicos</p>
+        </div>
+    </div>
+
+    <!-- Pendências -->
+    <div class="grid md:grid-cols-2 gap-6 mb-6">
+        <div class="bg-orange-100 p-6 rounded-lg shadow">
+            <p class="text-3xl font-bold text-orange-800">{{ stats.pcds_pendentes }}</p>
+            <p class="text-gray-700">PCDs Pendentes de Avaliação</p>
+        </div>
+        <div class="bg-pink-100 p-6 rounded-lg shadow">
+            <p class="text-3xl font-bold text-pink-800">{{ stats.vagas_pendentes }}</p>
+            <p class="text-gray-700">Vagas Pendentes de Avaliação</p>
+        </div>
+    </div>
+
+    <!-- Matchings -->
+    <div class="bg-indigo-100 p-6 rounded-lg shadow mb-6">
+        <p class="text-3xl font-bold text-indigo-800">{{ stats.matchings_total }}</p>
+        <p class="text-gray-700">Total de Matchings Realizados</p>
+    </div>
+
+    <!-- Últimos Cadastros -->
+    <div class="grid md:grid-cols-3 gap-6">
+        <!-- Últimos PCDs -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-bold mb-4">Últimos PCDs</h2>
+            {% if ultimos_pcds %}
+                <ul class="space-y-2">
+                    {% for pcd in ultimos_pcds %}
+                        <li class="text-sm text-gray-700">
+                            <strong>{{ pcd.user.email }}</strong><br>
+                            <span class="text-xs text-gray-500">{{ pcd.criado_em|date:"d/m/Y H:i" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-gray-600 text-sm">Nenhum cadastro ainda.</p>
+            {% endif %}
+        </div>
+
+        <!-- Últimas Empresas -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-bold mb-4">Últimas Empresas</h2>
+            {% if ultimas_empresas %}
+                <ul class="space-y-2">
+                    {% for empresa in ultimas_empresas %}
+                        <li class="text-sm text-gray-700">
+                            <strong>{{ empresa.razao_social }}</strong><br>
+                            <span class="text-xs text-gray-500">{{ empresa.criado_em|date:"d/m/Y H:i" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-gray-600 text-sm">Nenhum cadastro ainda.</p>
+            {% endif %}
+        </div>
+
+        <!-- Últimas Vagas -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-bold mb-4">Últimas Vagas</h2>
+            {% if ultimas_vagas %}
+                <ul class="space-y-2">
+                    {% for vaga in ultimas_vagas %}
+                        <li class="text-sm text-gray-700">
+                            <strong>{{ vaga.nome }}</strong><br>
+                            <span class="text-xs text-gray-500">{{ vaga.empresa.razao_social }}</span><br>
+                            <span class="text-xs text-gray-500">{{ vaga.criado_em|date:"d/m/Y H:i" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-gray-600 text-sm">Nenhuma vaga ainda.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Admin Link -->
+    <div class="mt-6 bg-white p-6 rounded-lg shadow-lg text-center">
+        <a href="/admin/" class="bg-red-600 text-white px-6 py-3 rounded font-semibold hover:bg-red-700 transition">
+            Acessar Painel Admin Django
+        </a>
+    </div>
+</div>
+{% endblock %}

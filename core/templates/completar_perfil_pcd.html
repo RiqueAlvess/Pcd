@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Completar Perfil PCD - Enquadramento PCD{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+    <h2 class="text-3xl font-bold text-center text-green-600 mb-6">Completar Perfil PCD</h2>
+    <p class="text-gray-600 text-center mb-6">Complete seu perfil para que a equipe médica possa avaliar seu enquadramento.</p>
+
+    <form method="POST" enctype="multipart/form-data" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Nome Completo *</label>
+            <input type="text" name="nome_completo" value="{{ data.nome_completo|default:pcd_profile.nome_completo }}"
+                   class="w-full px-4 py-2 border rounded {% if errors.nome_completo %}border-red-500{% endif %}" required>
+            {% if errors.nome_completo %}<p class="text-red-500 text-sm mt-1">{{ errors.nome_completo }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Nome da Mãe *</label>
+            <input type="text" name="nome_mae" value="{{ data.nome_mae|default:pcd_profile.nome_mae }}"
+                   class="w-full px-4 py-2 border rounded {% if errors.nome_mae %}border-red-500{% endif %}" required>
+            {% if errors.nome_mae %}<p class="text-red-500 text-sm mt-1">{{ errors.nome_mae }}</p>{% endif %}
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+                <label class="block text-gray-700 font-semibold mb-2">Rua *</label>
+                <input type="text" name="endereco_rua" value="{{ data.endereco_rua|default:pcd_profile.endereco_rua }}"
+                       class="w-full px-4 py-2 border rounded {% if errors.endereco_rua %}border-red-500{% endif %}" required>
+                {% if errors.endereco_rua %}<p class="text-red-500 text-sm mt-1">{{ errors.endereco_rua }}</p>{% endif %}
+            </div>
+            <div>
+                <label class="block text-gray-700 font-semibold mb-2">Número</label>
+                <input type="text" name="endereco_numero" value="{{ data.endereco_numero|default:pcd_profile.endereco_numero }}"
+                       class="w-full px-4 py-2 border rounded">
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-gray-700 font-semibold mb-2">Bairro</label>
+                <input type="text" name="endereco_bairro" value="{{ data.endereco_bairro|default:pcd_profile.endereco_bairro }}"
+                       class="w-full px-4 py-2 border rounded">
+            </div>
+            <div>
+                <label class="block text-gray-700 font-semibold mb-2">Cidade *</label>
+                <input type="text" name="endereco_cidade" value="{{ data.endereco_cidade|default:pcd_profile.endereco_cidade }}"
+                       class="w-full px-4 py-2 border rounded {% if errors.endereco_cidade %}border-red-500{% endif %}" required>
+                {% if errors.endereco_cidade %}<p class="text-red-500 text-sm mt-1">{{ errors.endereco_cidade }}</p>{% endif %}
+            </div>
+            <div>
+                <label class="block text-gray-700 font-semibold mb-2">Estado *</label>
+                <input type="text" name="endereco_estado" value="{{ data.endereco_estado|default:pcd_profile.endereco_estado }}"
+                       class="w-full px-4 py-2 border rounded {% if errors.endereco_estado %}border-red-500{% endif %}"
+                       placeholder="UF" maxlength="2" required>
+                {% if errors.endereco_estado %}<p class="text-red-500 text-sm mt-1">{{ errors.endereco_estado }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">CEP</label>
+            <input type="text" name="endereco_cep" value="{{ data.endereco_cep|default:pcd_profile.endereco_cep }}"
+                   class="w-full px-4 py-2 border rounded" placeholder="00000-000">
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Formação Acadêmica *</label>
+            <textarea name="formacao_academica" rows="3"
+                      class="w-full px-4 py-2 border rounded {% if errors.formacao_academica %}border-red-500{% endif %}"
+                      placeholder="Descreva sua formação acadêmica (nível mais alto atingido e cursos relevantes)"
+                      required>{{ data.formacao_academica|default:pcd_profile.formacao_academica }}</textarea>
+            {% if errors.formacao_academica %}<p class="text-red-500 text-sm mt-1">{{ errors.formacao_academica }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Experiência Profissional</label>
+            <textarea name="experiencia_profissional" rows="4"
+                      class="w-full px-4 py-2 border rounded"
+                      placeholder="Descreva seus últimos 3 empregos e atividades realizadas">{{ data.experiencia_profissional|default:pcd_profile.experiencia_profissional }}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Upload de CV (PDF) *</label>
+            {% if pcd_profile.cv_file %}
+                <p class="text-sm text-green-600 mb-2">Arquivo atual: {{ pcd_profile.cv_file.name }}</p>
+            {% endif %}
+            <input type="file" name="cv_file" accept=".pdf"
+                   class="w-full px-4 py-2 border rounded {% if errors.cv_file %}border-red-500{% endif %}">
+            {% if errors.cv_file %}<p class="text-red-500 text-sm mt-1">{{ errors.cv_file }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-semibold mb-2">Upload de Laudo Médico (PDF ou Imagem) *</label>
+            {% if pcd_profile.laudo_file %}
+                <p class="text-sm text-green-600 mb-2">Arquivo atual: {{ pcd_profile.laudo_file.name }}</p>
+            {% endif %}
+            <input type="file" name="laudo_file" accept=".pdf,.jpg,.jpeg,.png"
+                   class="w-full px-4 py-2 border rounded {% if errors.laudo_file %}border-red-500{% endif %}">
+            {% if errors.laudo_file %}<p class="text-red-500 text-sm mt-1">{{ errors.laudo_file }}</p>{% endif %}
+        </div>
+
+        <button type="submit" class="w-full bg-green-600 text-white py-3 rounded font-semibold hover:bg-green-700 transition">
+            Salvar Perfil
+        </button>
+    </form>
+</div>
+{% endblock %}
